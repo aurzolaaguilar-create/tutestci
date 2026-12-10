@@ -1,12 +1,14 @@
 // Codifica un intento en un token compacto y firmado (HMAC) que cabe en los
 // metadatos de Stripe (máx. 500 caracteres). Así no hace falta base de datos
 // para el MVP: Stripe guarda el intento junto al pago.
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { BANK } from "./items.ts";
 import type { Attempt } from "./scoring.ts";
 
+// Si no hay TOKEN_SECRET, se deriva uno de la clave secreta de Stripe (que ya es secreta).
 const secret = () => {
-  const s = process.env.TOKEN_SECRET;
+  const s = process.env.TOKEN_SECRET
+    || (process.env.STRIPE_SECRET_KEY && createHash("sha256").update("token:" + process.env.STRIPE_SECRET_KEY).digest("hex"));
   if (!s && process.env.NODE_ENV === "production") throw new Error("Falta TOKEN_SECRET");
   return s || "dev-secret-change-me";
 };
